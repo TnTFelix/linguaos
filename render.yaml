@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: linguaos-api-webapp
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: JWT_SECRET
+        generateValue: true

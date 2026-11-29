@@ -1,0 +1,82 @@
+name: LinguaOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api-lint-and-test:
+    name: API (FastAPI + Alembic + RLS Tests)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: lingua_admin
+          POSTGRES_PASSWORD: lingua_admin_dev_pw
+          POSTGRES_DB: linguaos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install API dependencies
+        working-directory: apps/api
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Initialize app DB role
+        env:
+          PGPASSWORD: lingua_admin_dev_pw
+        run: |
+          psql -h localhost -U lingua_admin -d linguaos -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'lingua_app') THEN CREATE ROLE lingua_app LOGIN PASSWORD 'lingua_app_dev_pw'; END IF; END \$\$;"
+          psql -h localhost -U lingua_admin -d linguaos -c "GRANT CONNECT ON DATABASE linguaos TO lingua_app;"
+      - name: Lint & Typecheck (ruff + mypy)
+        working-directory: apps/api
+        run: |
+          ruff check .
+          mypy app
+      - name: Alembic Upgrade -> Downgrade -> Upgrade & Pytest
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql+asyncpg://lingua_app:lingua_app_dev_pw@localhost:5432/linguaos
+          DATABASE_MIGRATION_URL: postgresql+asyncpg://lingua_admin:lingua_admin_dev_pw@localhost:5432/linguaos
+          REDIS_URL: redis://localhost:6379/0
+          JWT_SECRET: ci-secret-key-at-least-32-characters-long
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          pytest -v
+
+  web-lint-and-typecheck:
+    name: Web App PWA (Next.js)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install & Check Web
+        working-directory: apps/web
+        run: |
+          npm install
+          npm run typecheck
+          npm run build

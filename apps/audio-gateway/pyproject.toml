@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "linguaos-audio-gateway"
+version = "0.1.0"
+description = "Lightweight WebSocket/TLS Opus <-> LiveKit Room bridge for ESP32-S3 Track A2 PoC"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.32.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["gateway*"]

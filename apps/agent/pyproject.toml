@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "linguaos-agent"
+version = "0.1.0"
+description = "LinguaOS LiveKit Voice Agent Worker (Tutor, Fluency, Deterministic Examiner)"
+requires-python = ">=3.12"
+dependencies = [
+  "httpx>=0.28.0",
+  "pydantic>=2.10.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["agent*"]
