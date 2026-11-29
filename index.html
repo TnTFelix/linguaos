@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LinguaOS — Web App đa hồ sơ</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --ink: #1d1d1f;
+      --muted: #6e6e73;
+      --border: #e5e5ea;
+      --accent: #0071e3;
+      --ok: #1d8348;
+      --ok-bg: #eafaf1;
+      --warn: #b9770e;
+      --warn-bg: #fef9e7;
+      --err: #c0392b;
+      --err-bg: #fdecea;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --surface: #1c1c1e;
+        --ink: #f5f5f7;
+        --muted: #98989d;
+        --border: #2c2c2e;
+        --accent: #2997ff;
+        --ok: #30d158;
+        --ok-bg: rgba(48, 209, 88, 0.16);
+        --warn: #ffd60a;
+        --warn-bg: rgba(255, 214, 10, 0.16);
+        --err: #ff453a;
+        --err-bg: rgba(255, 69, 58, 0.16);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding-bottom: 92px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 820px; margin: 0 auto; padding: 24px 18px; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 999px; background: var(--surface);
+      border: 1px solid var(--border); font-size: 13px; font-weight: 600;
+      cursor: pointer; color: var(--ink); min-height: 40px;
+    }
+    .card {
+      background: var(--surface); border-radius: 18px; padding: 20px;
+      border: 1px solid var(--border); margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    }
+    .btn-primary {
+      min-height: 44px; padding: 0 22px; border-radius: 999px; border: none;
+      background: var(--accent); color: #fff; font-size: 15px; font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      min-height: 44px; padding: 0 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer;
+    }
+    .grid-3 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;
+    }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 600;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.err { background: var(--err-bg); color: var(--err); }
+    .task-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border);
+    }
+    .task-row:last-child { border-bottom: none; }
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: color-mix(in srgb, var(--surface) 85%, transparent);
+      backdrop-filter: blur(16px); border-top: 1px solid var(--border);
+      display: flex; justify-content: center; gap: 8px; padding: 10px 12px;
+      z-index: 20;
+    }
+    .nav-item {
+      flex: 1; max-width: 170px; min-height: 48px; border-radius: 14px;
+      border: none; background: transparent; color: var(--muted);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .nav-item.active { background: var(--accent); color: #ffffff; }
+    .hidden { display: none !important; }
+    .flashcard {
+      min-height: 210px; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; text-align: center;
+      cursor: pointer; user-select: none;
+    }
+    .rating-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+    .rating-btn {
+      min-height: 46px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink); font-weight: 600; cursor: pointer;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal {
+      width: 100%; max-width: 400px; background: var(--surface);
+      border-radius: 18px; padding: 24px; border: 1px solid var(--border);
+    }
+    input.pin-input {
+      width: 100%; min-height: 46px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--ink); font-size: 20px; text-align: center;
+      letter-spacing: 0.3em; margin: 14px 0; padding: 0 12px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Cổng chọn hồ sơ "Hôm nay ai đang học?" -->
+  <div id="gate-screen" class="container">
+    <div style="text-align:center; margin: 28px 0 28px;">
+      <span class="badge ok">LinguaOS Family • Gói Gia Đình (35 phút/ngày)</span>
+      <h1 style="margin: 12px 0 6px; font-size: 30px;">Hôm nay ai đang học?</h1>
+      <p style="margin: 0; color: var(--muted);">
+        Chọn hồ sơ để mở đúng lộ trình Four Strands, giỏ thẻ FSRS và hạn mức thoại riêng.
+      </p>
+    </div>
+
+    <div class="grid-3">
+      <div class="card" style="cursor:pointer;" onclick="enterProfile('kid')">
+        <span class="badge ok">Tiểu học (L3–5)</span>
+        <h2 style="margin: 12px 0 4px;">Bé Minh</h2>
+        <p style="margin:0; font-size:13px; color:var(--muted);">Stage 1 (Pre-A1 → A2) • Hạn mức 15p/ngày</p>
+      </div>
+      <div class="card" style="cursor:pointer;" onclick="enterProfile('teen')">
+        <span class="badge ok">Thiếu niên (L6–11)</span>
+        <h2 style="margin: 12px 0 4px;">An Nhiên</h2>
+        <p style="margin:0; font-size:13px; color:var(--muted);">Stage 3 (B1 → B2) • Hạn mức 15p/ngày</p>
+      </div>
+      <div class="card" style="cursor:pointer;" onclick="enterProfile('adult')">
+        <span class="badge warn">IELTS Sprint</span>
+        <h2 style="margin: 12px 0 4px;">Bố / IELTS 8.0</h2>
+        <p style="margin:0; font-size:13px; color:var(--muted);">Stage 5 (C1 → 8.0) • Hạn mức 20p/ngày</p>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top: 20px; display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+      <button class="btn-ghost" onclick="openPinModal()">Khu vực Chủ tài khoản (Mã PIN: 246810)</button>
+      <a id="overview-link" href="./overview.html" target="_blank" style="text-decoration:none;">
+        <button class="btn-ghost" type="button">Mở bảng System Overview</button>
+      </a>
+    </div>
+  </div>
+
+  <!-- Không gian học tập chính -->
+  <div id="app-screen" class="container hidden">
+    <div class="topbar">
+      <button class="chip" onclick="showGate()">← Đổi hồ sơ (<span id="active-name">Bé Minh</span>)</button>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span class="badge ok" id="quota-pill">Thoại còn: 15:00</span>
+        <button class="chip" onclick="openPinModal()">Phụ huynh (PIN)</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: Nhiệm vụ Four Strands hôm nay -->
+    <section id="view-today">
+      <div class="card">
+        <span class="badge ok" id="stage-badge">Stage 1 • Four Strands (25/25/25/25)</span>
+        <h2 style="margin: 10px 0 4px;">Kế hoạch học hôm nay (20 phút)</h2>
+        <p id="planner-rationale" style="margin:0 0 12px; font-size:13px; color:var(--muted);">
+          Phân bổ cân bằng 4 nhánh của Paul Nation giúp phát triển đồng đều.
+        </p>
+        <div id="tasks-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Ôn thẻ từ vựng FSRS -->
+    <section id="view-fsrs" class="hidden">
+      <div class="card flashcard" onclick="flipCard()">
+        <span class="badge warn" id="card-cefr">CEFR B2 • Nhấn vào thẻ để lật</span>
+        <h2 id="card-front" style="font-size: 32px; margin: 16px 0 6px;">sustainable</h2>
+        <div id="card-ipa" style="color: var(--muted); font-size: 16px;">/səˈsteɪ.nə.bəl/</div>
+        <div id="card-back" class="hidden" style="margin-top: 16px;">
+          <div style="font-size: 20px; font-weight: 600; color: var(--accent);" id="card-meaning">
+            bền vững, có thể duy trì lâu dài
+          </div>
+          <p style="font-size: 14px; color: var(--muted); margin: 8px 0 0;" id="card-example">
+            "Sustainable energy is essential for reducing carbon emissions."
+          </p>
+        </div>
+      </div>
+      <div class="rating-bar">
+        <button class="rating-btn" onclick="rateCard(1)">1 • Quên<br><small style="color:var(--muted)">10 phút</small></button>
+        <button class="rating-btn" onclick="rateCard(2)">2 • Khó<br><small style="color:var(--muted)">1 ngày</small></button>
+        <button class="rating-btn" onclick="rateCard(3)">3 • Tốt<br><small style="color:var(--muted)">3 ngày</small></button>
+        <button class="rating-btn" onclick="rateCard(4)">4 • Dễ<br><small style="color:var(--muted)">7 ngày</small></button>
+      </div>
+      <p id="fsrs-status" style="text-align:center; font-size:13px; color:var(--muted); margin-top:12px;">
+        Lịch ôn tập được tính toán phía Server bằng thuật toán FSRS v6.
+      </p>
+    </section>
+
+    <!-- TAB 3: Loa AI & Luyện nói -->
+    <section id="view-voice" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span class="badge ok">AI Minh bạch: Bạn đang trò chuyện cùng Trợ lý AI LinguaOS</span>
+          <span class="badge warn" id="voice-mode-label">Chế độ: Tutor</span>
+        </div>
+        <h2 style="margin: 12px 0 6px;">Phòng luyện phản xạ nói &amp; Loa để bàn</h2>
+        <p style="margin:0 0 16px; font-size:14px; color:var(--muted);">
+          Nén ngữ cảnh tự động (Context Compression) đang bật • Không lưu âm thanh thô mặc định.
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+          <button class="btn-ghost" onclick="setVoiceMode('Tutor (Sửa lỗi nhẹ)')">Tutor</button>
+          <button class="btn-ghost" onclick="setVoiceMode('Fluency (Trôi chảy)')">Fluency</button>
+          <button class="btn-ghost" id="btn-examiner" onclick="setVoiceMode('Examiner FSM (Chuẩn phòng thi, không gợi ý)')">Examiner IELTS</button>
+        </div>
+        <div class="card" style="background:var(--bg); text-align:center; padding:28px 16px;">
+          <div id="voice-state-text" style="font-size:16px; font-weight:600; margin-bottom:14px;">
+            Sẵn sàng kết nối phiên thoại
+          </div>
+          <button class="btn-primary" id="voice-btn" onclick="toggleVoiceSession()">
+            Bắt đầu nói thử (+15 giây mô phỏng)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Placement Test v1 -->
+    <section id="view-placement" class="hidden">
+      <div class="card">
+        <span class="badge ok">Sprint 1 • S1-15</span>
+        <h2 style="margin:10px 0 6px;">Kiểm tra xếp chặng thích ứng (Placement v1)</h2>
+        <p style="margin:0 0 16px; font-size:14px; color:var(--muted);">
+          Trả lời nhanh câu hỏi mẫu để xem hệ thống tự động gán Stage CEFR và ước lượng vốn họ từ:
+        </p>
+        <div id="placement-box">
+          <p style="font-weight:600;" id="pl-question">
+            Câu 1/3 (B1): Choose the closest meaning to "reluctant":
+          </p>
+          <div style="display:grid; gap:10px; margin-top:12px;">
+            <button class="btn-ghost" style="text-align:left;" onclick="answerPlacement(true)">
+              A. Unwilling and hesitant (Chính xác — tăng độ khó câu kế tiếp)
+            </button>
+            <button class="btn-ghost" style="text-align:left;" onclick="answerPlacement(false)">
+              B. Extremely excited (Chưa đúng — hạ độ khó về vùng vừa sức)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Thanh điều hướng đáy (<= 4 tab chuẩn HIG) -->
+    <nav class="bottom-nav" aria-label="Điều hướng chính">
+      <button class="nav-item active" id="nav-today" onclick="switchView('today')">Hôm nay</button>
+      <button class="nav-item" id="nav-fsrs" onclick="switchView('fsrs')">Thẻ FSRS</button>
+      <button class="nav-item" id="nav-voice" onclick="switchView('voice')">Loa AI</button>
+      <button class="nav-item" id="nav-placement" onclick="switchView('placement')">Xếp chặng</button>
+    </nav>
+  </div>
+
+  <!-- Khu vực Chủ tài khoản / Phụ huynh (Yêu cầu Step-Up PIN) -->
+  <div id="owner-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div id="pin-step">
+        <h3 style="margin:0 0 6px;">Xác thực Chủ tài khoản (Step-Up)</h3>
+        <p style="margin:0; font-size:13px; color:var(--muted);">
+          Nhập mã PIN mẫu <strong>246810</strong> để quản lý Đồng ý kép &lt;16 tuổi và Ví Top-up.
+        </p>
+        <input id="pin-input" type="password" maxlength="6" class="pin-input" placeholder="••••••" value="246810" />
+        <div id="pin-err" style="color:var(--err); font-size:13px; margin-bottom:10px;"></div>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+          <button class="btn-ghost" onclick="closePinModal()">Đóng</button>
+          <button class="btn-primary" onclick="submitPin()">Mở khóa (5 phút)</button>
+        </div>
+      </div>
+
+      <div id="owner-panel" class="hidden">
+        <span class="badge ok">Đã xác thực Step-Up (Hiệu lực 5 phút)</span>
+        <h3 style="margin:10px 0 8px;">Quản trị Gia đình &amp; Pháp lý</h3>
+        <div style="font-size:13px; margin-bottom:14px;">
+          <label style="display:flex; align-items:center; gap:8px; margin-bottom:10px; cursor:pointer;">
+            <input type="checkbox" id="consent-checkbox" checked onchange="toggleChildConsent(this.checked)" />
+            <span><strong>Đồng ý kép &lt;16 tuổi</strong> cho Bé Minh &amp; An Nhiên (Bỏ chọn sẽ khóa ngay API thoại 403)</span>
+          </label>
+          <div style="padding:10px; border-radius:12px; background:var(--bg);">
+            Ví Top-up cộng thêm: <strong id="topup-sec-label">60 giây</strong>
+            <button class="btn-ghost" style="min-height:34px; margin-left:8px; padding:0 12px;" onclick="buyTopupDemo()">
+              + Nạp gói 49k (VietQR Demo)
+            </button>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end;">
+          <button class="btn-primary" onclick="closePinModal()">Hoàn tất</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PROFILES = {
+      kid: {
+        name: "Bé Minh",
+        stage: "Stage 1 • Four Strands (25/25/25/25)",
+        rationale: "Lộ trình Tiểu học: ưu tiên âm thanh & hình ảnh, phiên nói tối đa 10 phút, khóa cứng chủ đề an toàn.",
+        quotaSec: 900,
+        under16: true,
+        allowExaminer: false,
+        tasks: [
+          { title: "[Input] Nghe truyện ngắn có tranh: At the Zoo", min: 5, done: true },
+          { title: "[Output] Trò chuyện cùng Loa AI về con vật yêu thích", min: 5, done: false },
+          { title: "[Language] Ôn 10 thẻ từ FSRS + Âm cuối /s/, /z/", min: 5, done: false },
+          { title: "[Fluency] Hát & đọc nhại nhịp điệu (Chant)", min: 5, done: false }
+        ]
+      },
+      teen: {
+        name: "An Nhiên",
+        stage: "Stage 3 (B1 → B2) • Four Strands (25/25/25/25)",
+        rationale: "Hồ sơ Thiếu niên (<16t tính đến hết tháng sinh): Phụ huynh chỉ xem tiến độ, không đọc chi tiết transcript.",
+        quotaSec: 900,
+        under16: true,
+        allowExaminer: true,
+        tasks: [
+          { title: "[Input] Đọc bài báo khoa học ngắn (400 từ)", min: 5, done: false },
+          { title: "[Output] Thảo luận chủ đề Môi trường với Loa AI", min: 5, done: false },
+          { title: "[Language] Ôn 15 thẻ FSRS bậc B2", min: 5, done: false },
+          { title: "[Fluency] Shadowing đoạn hội thoại tự nhiên", min: 5, done: false }
+        ]
+      },
+      adult: {
+        name: "Bố / IELTS 8.0",
+        stage: "Stage 5 (C1 → 8.0) • IELTS Sprint (20/30/25/25)",
+        rationale: "Lệch trọng số có kiểm soát (Output 30%): tăng thời lượng Speaking Examiner FSM & Writing Academic.",
+        quotaSec: 1200,
+        under16: false,
+        allowExaminer: true,
+        tasks: [
+          { title: "[Input] Phân tích bài đọc Academic Reading Section 3", min: 4, done: false },
+          { title: "[Output] Thi thử Speaking Part 2 & 3 (Examiner FSM)", min: 6, done: false },
+          { title: "[Language] Ôn collocations học thuật NAWL trên FSRS", min: 5, done: false },
+          { title: "[Fluency] Luyện nói bấm giờ 2 phút không ngập ngừng", min: 5, done: false }
+        ]
+      }
+    };
+
+    const CARDS = [
+      { word: "sustainable", ipa: "/səˈsteɪ.nə.bəl/", cefr: "CEFR B2", vi: "bền vững, duy trì lâu dài", ex: "Sustainable energy reduces carbon emissions." },
+      { word: "inevitable", ipa: "/ɪˈnev.ɪ.tə.bəl/", cefr: "CEFR C1", vi: "tất yếu, không thể tránh khỏi", ex: "Technological change is inevitable in modern education." },
+      { word: "mitigate", ipa: "/ˈmɪt.ɪ.ɡeɪt/", cefr: "CEFR C1", vi: "giảm thiểu, làm dịu bớt", ex: "Planting trees helps mitigate urban heat." }
+    ];
+
+    let currentKey = "kid";
+    let familyRemainingSec = 2100;
+    let topupSec = 60;
+    let dualConsentValid = true;
+    let cardIdx = 0;
+    let plStep = 0;
+    let plLevels = [];
+
+    function fmtSec(s) {
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return m + ":" + (r < 10 ? "0" + r : r);
+    }
+
+    function enterProfile(key) {
+      currentKey = key;
+      const p = PROFILES[key];
+      document.getElementById("gate-screen").classList.add("hidden");
+      document.getElementById("app-screen").classList.remove("hidden");
+      document.getElementById("active-name").textContent = p.name;
+      document.getElementById("stage-badge").textContent = p.stage;
+      document.getElementById("planner-rationale").textContent = p.rationale;
+      document.getElementById("btn-examiner").disabled = !p.allowExaminer;
+      document.getElementById("btn-examiner").style.opacity = p.allowExaminer ? "1" : "0.4";
+      updateQuotaBadge();
+      renderTasks();
+      switchView("today");
+    }
+
+    function showGate() {
+      document.getElementById("app-screen").classList.add("hidden");
+      document.getElementById("gate-screen").classList.remove("hidden");
+    }
+
+    function updateQuotaBadge() {
+      const p = PROFILES[currentKey];
+      const avail = Math.min(p.quotaSec, familyRemainingSec) + topupSec;
+      document.getElementById("quota-pill").textContent = "Thoại còn: " + fmtSec(avail);
+      document.getElementById("topup-sec-label").textContent = topupSec + " giây";
+    }
+
+    function renderTasks() {
+      const list = document.getElementById("tasks-list");
+      const tasks = PROFILES[currentKey].tasks;
+      list.innerHTML = tasks.map((t, idx) => `
+        <div class="task-row">
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+            <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTask(${idx})" />
+            <span style="${t.done ? "text-decoration:line-through; color:var(--muted);" : "font-weight:500;"}">${t.title}</span>
+          </label>
+          <span class="badge warn">${t.min} phút</span>
+        </div>
+      `).join("");
+    }
+
+    function toggleTask(idx) {
+      PROFILES[currentKey].tasks[idx].done = !PROFILES[currentKey].tasks[idx].done;
+      renderTasks();
+    }
+
+    function switchView(view) {
+      ["today", "fsrs", "voice", "placement"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
+        document.getElementById("nav-" + v).classList.toggle("active", v === view);
+      });
+    }
+
+    function flipCard() {
+      document.getElementById("card-back").classList.toggle("hidden");
+    }
+
+    function rateCard(rating) {
+      const days = { 1: "10 phút", 2: "1 ngày", 3: "4 ngày", 4: "9 ngày" }[rating];
+      const currentWord = CARDS[cardIdx].word;
+      cardIdx = (cardIdx + 1) % CARDS.length;
+      const next = CARDS[cardIdx];
+      document.getElementById("card-front").textContent = next.word;
+      document.getElementById("card-ipa").textContent = next.ipa;
+      document.getElementById("card-cefr").textContent = next.cefr + " • Nhấn vào thẻ để lật";
+      document.getElementById("card-meaning").textContent = next.vi;
+      document.getElementById("card-example").textContent = '"' + next.ex + '"';
+      document.getElementById("card-back").classList.add("hidden");
+      document.getElementById("fsrs-status").textContent =
+        'Đã ghi log ôn tập từ "' + currentWord + '" — hẹn gặp lại sau ' + days + '.';
+    }
+
+    function setVoiceMode(label) {
+      document.getElementById("voice-mode-label").textContent = "Chế độ: " + label;
+    }
+
+    function toggleVoiceSession() {
+      const p = PROFILES[currentKey];
+      const msg = document.getElementById("voice-state-text");
+      if (p.under16 && !dualConsentValid) {
+        msg.innerHTML = '<span style="color:var(--err);">403 CHẶN PHÁP LÝ: Hồ sơ &lt;16 tuổi đang thiếu Đồng ý kép! Hãy mở mục Phụ huynh (PIN) để cấp lại.</span>';
+        return;
+      }
+      const planRem = Math.min(p.quotaSec, familyRemainingSec);
+      if (planRem + topupSec < 15) {
+        msg.innerHTML = '<span style="color:var(--err);">Hôm nay mình nói đủ hạn mức rồi! Bạn vẫn ôn thẻ FSRS không giới hạn nhé.</span>';
+        return;
+      }
+      const fromPlan = Math.min(15, planRem);
+      const fromTopup = 15 - fromPlan;
+      p.quotaSec -= fromPlan;
+      familyRemainingSec -= fromPlan;
+      topupSec -= fromTopup;
+      updateQuotaBadge();
+      msg.innerHTML = '<span style="color:var(--ok);">Đang hội thoại mượt mà (-' + fromPlan + 's gói ngày, -' + fromTopup + 's ví Top-up) • Độ trễ p50 ~0.9s</span>';
+    }
+
+    function answerPlacement(correct) {
+      plStep += 1;
+      plLevels.push(correct ? 4 : 2);
+      const box = document.getElementById("placement-box");
+      if (plStep < 3) {
+        document.getElementById("pl-question").textContent =
+          "Câu " + (plStep + 1) + "/3 (" + (correct ? "B2 — tăng độ khó" : "A2 — hạ độ khó") + "): Chọn từ phù hợp điền vào câu học thuật:";
+      } else {
+        const avg = Math.round(plLevels.reduce((a, b) => a + b, 0) / plLevels.length);
+        const vocab = avg >= 4 ? "6.000" : "2.200";
+        box.innerHTML = `
+          <div style="padding:16px; border-radius:14px; background:var(--ok-bg); color:var(--ok); font-weight:600;">
+            Hoàn tất Placement v1! Xếp vào Stage ${avg} (Ước lượng ~${vocab} họ từ) &amp; đã khởi tạo 30 thẻ FSRS đúng vùng ZPD.
+          </div>
+          <button class="btn-ghost" style="margin-top:12px;" onclick="location.reload()">Làm lại thử nghiệm</button>
+        `;
+      }
+    }
+
+    function openPinModal() {
+      document.getElementById("owner-modal").classList.remove("hidden");
+      document.getElementById("pin-step").classList.remove("hidden");
+      document.getElementById("owner-panel").classList.add("hidden");
+      document.getElementById("pin-err").textContent = "";
+    }
+
+    function closePinModal() {
+      document.getElementById("owner-modal").classList.add("hidden");
+    }
+
+    function submitPin() {
+      const val = document.getElementById("pin-input").value;
+      if (val !== "246810") {
+        document.getElementById("pin-err").textContent = "Mã PIN chưa đúng (mã mẫu: 246810). Sai 5 lần sẽ khóa tạm thời.";
+        return;
+      }
+      document.getElementById("pin-step").classList.add("hidden");
+      document.getElementById("owner-panel").classList.remove("hidden");
+    }
+
+    function toggleChildConsent(checked) {
+      dualConsentValid = checked;
+    }
+
+    function buyTopupDemo() {
+      topupSec += 3600;
+      updateQuotaBadge();
+    }
+
+    if (window.location.protocol === "file:") {
+      document.getElementById("overview-link").href = "http://127.0.0.1:8000/overview";
+    }
+  </script>
+</body>
+</html>

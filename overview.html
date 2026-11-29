@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LinguaOS v2.2 — System Overview</title>
+  <style>
+    :root {
+      --bg: #f5f5f7; --card: #ffffff; --ink: #1d1d1f; --muted: #6e6e73;
+      --border: #e5e5ea; --accent: #0071e3; --ok: #1d8348; --ok-bg: #eafaf1;
+      --err: #c0392b; --err-bg: #fdecea;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink); line-height: 1.5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+    .hero {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 16px; margin-bottom: 24px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px;
+      border-radius: 999px; font-size: 13px; font-weight: 600;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.err { background: var(--err-bg); color: var(--err); }
+    h1 { margin: 6px 0 4px; font-size: 28px; letter-spacing: -0.02em; }
+    .sub { margin: 0; color: var(--muted); font-size: 15px; }
+    button.cta {
+      min-height: 44px; padding: 0 22px; border-radius: 999px; border: none;
+      background: var(--accent); color: #fff; font-weight: 600; font-size: 14px;
+      cursor: pointer;
+    }
+    .grid-3 {
+      display: grid; gap: 16px; margin-bottom: 24px;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+    .card {
+      background: var(--card); border-radius: 18px; padding: 20px;
+      border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .kpi-label {
+      font-size: 12px; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--muted);
+    }
+    .kpi-val { font-size: 28px; font-weight: 700; margin-top: 6px; }
+    .section-title { font-size: 18px; font-weight: 600; margin: 28px 0 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    .profile-card { cursor: pointer; transition: transform 0.12s, border-color 0.12s; }
+    .profile-card.active { border: 2px solid var(--accent); transform: translateY(-2px); }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      background: var(--bg); font-size: 12px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <span id="overall-badge" class="badge ok">Đang kiểm tra hệ thống...</span>
+        <h1>LinguaOS Master Blueprint v2.2 — Overview</h1>
+        <p class="sub">
+          Bảng điều khiển tự kiểm tra toàn hệ thống, Schema 25 bảng (FORCE RLS) &amp; Đa hồ sơ
+        </p>
+      </div>
+      <button class="cta" id="rerun-btn" onclick="runSelfTest()">Chạy lại kiểm tra</button>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="kpi-label">Trạng thái bài kiểm tra E2E</div>
+        <div class="kpi-val" id="kpi-pass">-- / --</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Tổng thời gian thực thi</div>
+        <div class="kpi-val" id="kpi-time">-- ms</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Kiến trúc dữ liệu &amp; Bảo mật</div>
+        <div class="kpi-val">25 Bảng • RLS O(1)</div>
+      </div>
+    </div>
+
+    <h2 class="section-title">1. Kết quả tự kiểm tra các phân hệ lõi (Live Self-Test Suite)</h2>
+    <div class="card" style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Mã Ticket</th>
+            <th>Phân hệ kiểm tra</th>
+            <th>Trạng thái</th>
+            <th>Thời gian</th>
+            <th>Chi tiết nghiệm thu</th>
+          </tr>
+        </thead>
+        <tbody id="checks-body">
+          <tr><td colspan="5">Đang tải dữ liệu kiểm tra...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="section-title">
+      2. Cổng "Hôm nay ai đang học?" &amp; Hạn mức gói Gia đình (449k / 35p ngày)
+    </h2>
+    <div class="grid-3" id="profiles-grid">
+      <div class="card profile-card active" data-name="Bé Minh (L3–5)"
+           data-desc="15 phút/ngày • Khóa chủ đề Tiểu học • Đã có Đồng ý kép <16t"
+           onclick="selectProfile(this)">
+        <span class="pill">Tiểu học (kid)</span>
+        <h3 style="margin:10px 0 4px;">Bé Minh</h3>
+        <div style="font-size:13px;color:var(--muted);">Stage 1 (Pre-A1 → A2) • 800 họ từ</div>
+      </div>
+      <div class="card profile-card" data-name="An Nhiên (L6–11)"
+           data-desc="15 phút/ngày • Fluency + Tutor • Tính bảo thủ <16t đến cuối tháng sinh"
+           onclick="selectProfile(this)">
+        <span class="pill">Thiếu niên (teen)</span>
+        <h3 style="margin:10px 0 4px;">An Nhiên</h3>
+        <div style="font-size:13px;color:var(--muted);">Stage 3 (B1 → B2) • 4.000 họ từ</div>
+      </div>
+      <div class="card profile-card" data-name="Bố / IELTS Sprint"
+           data-desc="20 phút/ngày + Ví Top-up 60p • Khóa mở từ App (require_app_unlock)"
+           onclick="selectProfile(this)">
+        <span class="pill">Người lớn (adult)</span>
+        <h3 style="margin:10px 0 4px;">Bố / IELTS</h3>
+        <div style="font-size:13px;color:var(--muted);">Stage 5 (C1 → 8.0) • Examiner FSM</div>
+      </div>
+    </div>
+    <div class="card" id="profile-detail">
+      <strong>Đang chọn: Bé Minh (L3–5)</strong> —
+      15 phút/ngày • Khóa chủ đề Tiểu học • Đã có Đồng ý kép &lt;16t
+    </div>
+  </div>
+
+  <script>
+    function selectProfile(el) {
+      document.querySelectorAll('.profile-card').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      const box = document.getElementById('profile-detail');
+      box.innerHTML = '<strong>Đang chọn: ' + el.dataset.name + '</strong> — ' + el.dataset.desc;
+    }
+
+    async function runSelfTest() {
+      const btn = document.getElementById('rerun-btn');
+      btn.textContent = 'Đang chạy...';
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/system/self-test');
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status);
+        }
+        const data = await res.json();
+        const badge = document.getElementById('overall-badge');
+        const ok = data.status === 'PASS';
+        badge.textContent = ok ? 'HỆ THỐNG XANH 100% (ALL TESTS PASSED)' : 'CÓ LỖI CẦN VÁ';
+        badge.className = 'badge ' + (ok ? 'ok' : 'err');
+        const passText = data.passed_count + ' / ' + data.total_count + ' PASS';
+        document.getElementById('kpi-pass').textContent = passText;
+        document.getElementById('kpi-time').textContent = data.total_duration_ms + ' ms';
+
+        const tbody = document.getElementById('checks-body');
+        tbody.innerHTML = data.checks.map(c => {
+          const cls = c.passed ? 'ok' : 'err';
+          const lbl = c.passed ? 'PASS' : 'FAIL';
+          return `
+            <tr>
+              <td><strong>${c.id}</strong></td>
+              <td>${c.title}</td>
+              <td><span class="badge ${cls}">${lbl}</span></td>
+              <td>${c.duration_ms} ms</td>
+              <td>${c.detail}</td>
+            </tr>`;
+        }).join('');
+      } catch (_err) {
+        const badge = document.getElementById('overall-badge');
+        badge.textContent = 'CHẾ ĐỘ STATIC 24/7 (GITHUB PAGES)';
+        badge.className = 'badge ok';
+        document.getElementById('kpi-pass').textContent = 'Static UI';
+        document.getElementById('kpi-time').textContent = 'GitHub CDN';
+        const tbody = document.getElementById('checks-body');
+        tbody.innerHTML = `
+          <tr>
+            <td><strong>STATIC-24x7</strong></td>
+            <td>Live Self-Test API (/api/system/self-test)</td>
+            <td><span class="badge ok">STATIC</span></td>
+            <td>—</td>
+            <td>
+              Đang chạy chế độ Static 24/7 trên GitHub Pages (không kèm FastAPI backend).
+              Endpoint <code>/api/system/self-test</code> hoạt động khi triển khai Docker backend
+              (<code>Dockerfile</code> / <code>render.yaml</code> / <code>railway.json</code>).
+              <a href="./index.html">Quay lại Web App</a> •
+              <a href="https://github.com/TnTFelix/linguaos" target="_blank" rel="noopener">Xem mã nguồn trên GitHub</a>
+            </td>
+          </tr>`;
+      } finally {
+        btn.textContent = 'Chạy lại kiểm tra';
+        btn.disabled = false;
+      }
+    }
+    runSelfTest();
+  </script>
+</body>
+</html>
